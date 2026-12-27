@@ -50,7 +50,7 @@
     "electron-builder": "^26.0.12",
     "electron-vite": "^4.0.1",
     "typescript": "^5.9.2",
-    "vite": "^7.1.7",
+    "vite": "^7.3.8",
     "vitest": "^5.0.5"
   },
   "build": {
