@@ -96,10 +96,15 @@ export async function createPreview(service: VaultService, id: string): Promise<
 export async function contextForItem(service: VaultService, item: VaultItem, maxCharacters = 18_000): Promise<string> {
   const header = `FILE: ${item.name}\nTYPE: ${item.category}\nSIZE: ${item.size} bytes\nMODIFIED: ${new Date(item.modifiedAt).toISOString()}\n`
   try {
+    if (item.extension === 'pdf' && item.size <= MAX_MEDIA_BYTES) {
+      const ast = await OfficeParser.parseOffice(item.path)
+      const { value } = await ast.to('text')
+      return header + 'CONTENT:\n' + String(value).slice(0, maxCharacters)
+    }
     const preview = await createPreview(service, item.id)
     if (preview.kind === 'text' || preview.kind === 'folder' || preview.kind === 'html') return `${header}CONTENT:\n${(preview.plainText ?? preview.content ?? '').slice(0, maxCharacters)}`
     return `${header}CONTENT: [${preview.kind} binary file; metadata available, inline text extraction unavailable]`
-  } catch (error) {
-    return `${header}CONTENT: [unreadable: ${error instanceof Error ? error.message : String(error)}]`
+  } catch {
+    return header + 'CONTENT: [unreadable]'
   }
 }

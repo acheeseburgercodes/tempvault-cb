@@ -18,7 +18,9 @@ export interface VaultItem {
   addedAt: number
 }
 
+export type AgentMode = 'local' | 'gemini' | 'hybrid'
 export interface VaultSettings {
+  agentMode: AgentMode
   storageRoot: string
   staleDays: number
   launchAtStartup: boolean
@@ -82,12 +84,13 @@ export interface TempVaultApi {
   openItem(id: string): Promise<void>
   revealItem(id: string): Promise<void>
   getPreview(id: string): Promise<FilePreview>
+  hasGeminiKey(): Promise<boolean>
   getAgentStatus(): Promise<AgentStatus>
   askAgent(question: string, focusedIds?: string[]): Promise<AgentAnswer>
   openInbox(): Promise<void>
   zoomIn(): Promise<number>
   zoomOut(): Promise<number>
   zoomReset(): Promise<number>
-  updateSettings(settings: Partial<Pick<VaultSettings, 'staleDays' | 'launchAtStartup' | 'theme' | 'agentModel' | 'accentColor' | 'backgroundColor' | 'gradientEnabled' | 'gradientColor' | 'secondaryColor' | 'autoPreview' | 'autoDeleteEnabled' | 'windowOpacity'>>): Promise<VaultSettings>
+  updateSettings(settings: Partial<Pick<VaultSettings, 'staleDays' | 'launchAtStartup' | 'theme' | 'agentMode' | 'agentModel' | 'accentColor' | 'backgroundColor' | 'gradientEnabled' | 'gradientColor' | 'secondaryColor' | 'autoPreview' | 'autoDeleteEnabled' | 'windowOpacity'>> & { geminiKey?: string | null }): Promise<VaultSettings>
   onVaultChanged(callback: () => void): () => void
 }
