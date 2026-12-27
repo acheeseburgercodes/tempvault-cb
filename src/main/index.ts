@@ -7,6 +7,7 @@ import { VaultService } from './vault'
 import type { OperationResult, VaultSettings } from '../shared/types'
 import { createPreview } from './preview'
 import { askLocalAgent, getAgentStatus } from './local-agent'
+import { askCloud, hasKey, storeKey } from './cloud-agent'
 import { AUTO_DELETE_INTERVAL_MS, isAutoDeleteCandidate } from './retention'
 
 const service = new VaultService()
@@ -181,17 +182,27 @@ function registerIpc(): void {
     if (item) shell.showItemInFolder(item.path)
   })
   ipcMain.handle('vault:preview', (_event, id: string) => createPreview(service, id))
-  ipcMain.handle('agent:status', () => getAgentStatus(service))
-  ipcMain.handle('agent:ask', (_event, question: string, focusedIds?: string[]) => askLocalAgent(service, question, focusedIds))
+  ipcMain.handle('agent:has-key', hasKey)
+  ipcMain.handle('agent:status', async () => {
+    const { agentMode } = await service.getSettings()
+    if (agentMode === 'local') return getAgentStatus(service)
+    const available = hasKey()
+    return { available, models: [], activeModel: 'Gemini', message: available ? 'Gemini key saved · approval required before sending' : 'Enter a Gemini API key in Settings' }
+  })
+  ipcMain.handle('agent:ask', async (_event, question: string, focusedIds: string[] = []) => {
+    const mode = (await service.getSettings()).agentMode
+    return mode === 'local' ? askLocalAgent(service, question, focusedIds) : askCloud(service, mode, question, focusedIds)
+  })
   ipcMain.handle('vault:open-inbox', () => shell.openPath(service.inbox))
   ipcMain.handle('app:zoom', (_event, direction: 'in' | 'out' | 'reset') => applyZoom(direction))
-  ipcMain.handle('vault:update-settings', async (_event, patch: Partial<Pick<VaultSettings, 'staleDays' | 'launchAtStartup' | 'theme' | 'agentModel' | 'accentColor' | 'backgroundColor' | 'gradientEnabled' | 'gradientColor' | 'secondaryColor' | 'autoPreview' | 'autoDeleteEnabled' | 'windowOpacity'>>) => {
+  ipcMain.handle('vault:update-settings', async (_event, patch: Partial<Pick<VaultSettings, 'staleDays' | 'launchAtStartup' | 'theme' | 'agentMode' | 'agentModel' | 'accentColor' | 'backgroundColor' | 'gradientEnabled' | 'gradientColor' | 'secondaryColor' | 'autoPreview' | 'autoDeleteEnabled' | 'windowOpacity'>> & { geminiKey?: string | null }) => {
     const current = await service.getSettings()
     const settings: VaultSettings = {
       ...current,
       staleDays: Number.isInteger(patch.staleDays) ? Math.max(1, Math.min(365, patch.staleDays!)) : current.staleDays,
       launchAtStartup: patch.launchAtStartup ?? current.launchAtStartup,
       theme: patch.theme === 'light' || patch.theme === 'dark' ? patch.theme : current.theme,
+      agentMode: patch.agentMode === 'local' || patch.agentMode === 'gemini' || patch.agentMode === 'hybrid' ? patch.agentMode : current.agentMode,
       agentModel: typeof patch.agentModel === 'string' && patch.agentModel.trim() ? patch.agentModel.trim() : current.agentModel,
       accentColor: typeof patch.accentColor === 'string' && /^#[0-9a-f]{6}$/i.test(patch.accentColor) ? patch.accentColor : current.accentColor,
       backgroundColor: typeof patch.backgroundColor === 'string' && /^#[0-9a-f]{6}$/i.test(patch.backgroundColor) ? patch.backgroundColor : current.backgroundColor,
@@ -202,6 +213,10 @@ function registerIpc(): void {
       autoDeleteEnabled: typeof patch.autoDeleteEnabled === 'boolean' ? patch.autoDeleteEnabled : current.autoDeleteEnabled,
       windowOpacity: typeof patch.windowOpacity === 'number' ? Math.max(0.45, Math.min(0.9, patch.windowOpacity)) : current.windowOpacity
     }
+    if (settings.agentMode !== 'local' && (patch.geminiKey === null || (!patch.geminiKey?.trim() && !hasKey()))) {
+      throw new Error('Enter a Gemini key or choose Local only.')
+    }
+    if (patch.geminiKey !== undefined) await storeKey(patch.geminiKey)
     await service.saveSettings(settings)
     app.setLoginItemSettings({ openAtLogin: settings.launchAtStartup })
     mainWindow?.setTitleBarOverlay({ color: settings.backgroundColor, symbolColor: settings.theme === 'light' ? '#000000' : '#ffffff', height: 44 })

@@ -24,11 +24,11 @@ See the [Code signing policy](CODE_SIGNING_POLICY.md), [privacy policy](PRIVACY.
 - Word, PDF, PowerPoint, text, image, audio, and video previews where supported
 - Resizable, draggable multi-file preview board and detachable in-app previews
 - Type-folder view with automatically grouped files
-- Local-only file Q&A through Ollama at `127.0.0.1`, with no cloud fallback
+- Local Ollama by default, plus optional Gemini and Hybrid modes with per-request approval
 - Dark/light themes and independent primary, secondary, and accent colors
 - Context-isolated, sandboxed Electron renderer and a narrow typed IPC bridge
 
-All managed data stays on the computer. The default storage location is:
+Managed files stay on disk. Optional cloud modes send approved context to Google. The default storage location is:
 
 ```text
 D:\TempVault\storage
@@ -88,6 +88,12 @@ tests/          Storage-engine tests
 docs/           Security, release, and local-model documentation
 models/         Example Ollama Modelfile
 ```
+
+## AI modes
+
+In Settings → AI mode, choose Local only (default), Gemini or Hybrid. For either cloud mode paste your own Gemini API key and save. Replace it by entering a new key or use Remove key to return to local mode. Cloud modes require no Ollama installation.
+
+Gemini uses selected files only. Hybrid ranks text passages locally from selected files, or across the vault when nothing is selected, and sends up to six matching passages. Use specific keywords. Approve each cloud question after checking the source names. Text extraction has size limits and scanned PDFs may lack text. See [privacy](PRIVACY.md).
 
 ## Local AI
 

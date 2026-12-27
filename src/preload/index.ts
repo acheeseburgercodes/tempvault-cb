@@ -12,13 +12,14 @@ const api: TempVaultApi & { pathForFile(file: File): string } = {
   openItem: (id) => ipcRenderer.invoke('vault:open', id),
   revealItem: (id) => ipcRenderer.invoke('vault:reveal', id),
   getPreview: (id) => ipcRenderer.invoke('vault:preview', id),
+  hasGeminiKey: () => ipcRenderer.invoke('agent:has-key'),
   getAgentStatus: () => ipcRenderer.invoke('agent:status'),
   askAgent: (question, focusedIds) => ipcRenderer.invoke('agent:ask', question, focusedIds),
   openInbox: () => ipcRenderer.invoke('vault:open-inbox'),
   zoomIn: () => ipcRenderer.invoke('app:zoom', 'in'),
   zoomOut: () => ipcRenderer.invoke('app:zoom', 'out'),
   zoomReset: () => ipcRenderer.invoke('app:zoom', 'reset'),
-  updateSettings: (settings: Partial<Pick<VaultSettings, 'staleDays' | 'launchAtStartup' | 'theme' | 'agentModel' | 'accentColor' | 'backgroundColor' | 'gradientEnabled' | 'gradientColor' | 'secondaryColor' | 'autoPreview' | 'autoDeleteEnabled' | 'windowOpacity'>>) => ipcRenderer.invoke('vault:update-settings', settings),
+  updateSettings: (settings: Partial<Pick<VaultSettings, 'staleDays' | 'launchAtStartup' | 'theme' | 'agentMode' | 'agentModel' | 'accentColor' | 'backgroundColor' | 'gradientEnabled' | 'gradientColor' | 'secondaryColor' | 'autoPreview' | 'autoDeleteEnabled' | 'windowOpacity'>> & { geminiKey?: string | null }) => ipcRenderer.invoke('vault:update-settings', settings),
   onVaultChanged: (callback) => {
     const listener = (): void => callback()
     ipcRenderer.on('vault:changed', listener)
